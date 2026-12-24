@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>銀座夜雨 · Ginza After Dark</title>
+  <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/controls.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="glCanvas" aria-label="Ginza After Dark interactive 2.5D rainy night scene"></canvas>
+  </div>
+
+  <div id="staticFallback">
+    <img src="./assets/textures/original.png" alt="Ginza After Dark static fallback photograph" />
+    <p>WebGL2 is unavailable in this browser. Showing the static master photograph.</p>
+  </div>
+
+  <div id="loadingOverlay">
+    <div class="loading-title">銀座夜雨</div>
+    <div class="loading-sub">GINZA AFTER DARK</div>
+    <div class="loading-bar"><div class="loading-bar-fill" id="loadingFill"></div></div>
+    <div class="loading-msg" id="loadingMsg">Initializing WebGL2 environment…</div>
+  </div>
+
+  <header id="titleBlock">
+    <div class="title-ja">銀座夜雨</div>
+    <div class="title-en">GINZA AFTER DARK</div>
+    <div class="title-meta">Tokyo, Japan — 23:45</div>
+  </header>
+
+  <div id="cctvHud" aria-live="off">
+    <div id="cctvTimestamp">GINZA-CHUO CAM-04  SIMULATED LOCAL  2026-10-14 23:45:00  15FPS 640x360</div>
+    <div class="rec-line"><span class="rec-dot"></span><span>LOCAL SIMULATION · FIXED STREET CAMERA · 640×360 @ 15 FPS</span></div>
+  </div>
+
+  <div id="demoBanner">
+    <span class="dot"></span>
+    <span id="demoBannerText">Cinematic Demo</span>
+  </div>
+
+  <div id="lightHoverTip" role="status" aria-live="polite">
+    <span class="tip-dot" id="lightHoverDot"></span>
+    <span class="tip-name" id="lightHoverName"></span>
+    <span class="tip-state" id="lightHoverState"></span>
+  </div>
+  <div id="lightClickRing"></div>
+
+  <div id="topBar">
+    <button class="icon-btn" id="btnQuickAudio" title="Toggle procedural environmental audio (M)">Sound Off</button>
+    <button class="icon-btn" id="btnImmersive" title="Hide interface (H)">Hide UI</button>
+    <button class="icon-btn active" id="btnTogglePanel" title="Toggle control drawer (P)">Controls</button>
+  </div>
+
+  <nav id="presetBar" aria-label="Scene Presets"></nav>
+
+  <aside id="controlPanel" aria-label="Environment Controls">
+    <div class="panel-scroll" id="panelScroll">
+
+      <!-- 1. Lighting / 照明 -->
+      <section class="section open" data-section="lighting">
+        <button class="section-header" type="button">
+          <span class="section-title"><span class="jp">照明</span><span>LIGHTING</span></span>
+          <span class="section-chevron">▸</span>
+        </button>
+        <div class="section-body">
+          <div id="lightControlsContainer"></div>
+          <div class="btn-grid cols-3">
+            <button class="mini-btn" id="btnAllOn">All On</button>
+            <button class="mini-btn" id="btnAllOff">All Off</button>
+            <button class="mini-btn accent" id="btnSeqIgnite">Sequential</button>
+          </div>
+          <div class="toggle-row">
+            <span>Natural Flickering</span>
+            <label class="switch"><input type="checkbox" id="chkNaturalFlicker" checked /><span class="switch-track"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Traffic Signal</span>
+            <label class="switch"><input type="checkbox" id="chkTrafficSignal" checked /><span class="switch-track"></span></label>
+          </div>
+          <div class="divider"></div>
+          <div class="toggle-row">
+            <span>Dynamic Light Orb</span>
+            <label class="switch"><input type="checkbox" id="chkOrbEnabled" /><span class="switch-track"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Show Orb Marker</span>
+            <label class="switch"><input type="checkbox" id="chkOrbVisible" checked /><span class="switch-track"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Orb Color</span>
+            <input type="color" id="inpOrbColor" value="#ffd69e" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Orb Intensity</span><span class="ctrl-val" id="valOrbIntensity">1.15</span></div>
+            <input type="range" id="rngOrbIntensity" min="0" max="2.5" step="0.05" value="1.15" />
+          </div>
+          <div class="hint-text">Enable Dynamic Light Orb and drag or move across the street to relight stone, wet asphalt, glass, and shadows in approximate 3D.</div>
+        </div>
+      </section>
+
+      <!-- 2. Weather / 天候 -->
+      <section class="section" data-section="weather">
+        <button class="section-header" type="button">
+          <span class="section-title"><span class="jp">天候</span><span>WEATHER</span></span>
+          <span class="section-chevron">▸</span>
+        </button>
+        <div class="section-body">
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Rain Intensity</span><span class="ctrl-val" id="valRainIntensity">0.55</span></div>
+            <input type="range" id="rngRainIntensity" min="0" max="1.2" step="0.02" value="0.55" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Rain Speed</span><span class="ctrl-val" id="valRainSpeed">1.00</span></div>
+            <input type="range" id="rngRainSpeed" min="0.4" max="1.8" step="0.02" value="1.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Fog Density</span><span class="ctrl-val" id="valFogDensity">0.014</span></div>
+            <input type="range" id="rngFogDensity" min="0" max="0.05" step="0.001" value="0.014" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Wind Direction</span><span class="ctrl-val" id="valWindDir">0.25</span></div>
+            <input type="range" id="rngWindDir" min="-1" max="1" step="0.05" value="0.25" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Wind Strength</span><span class="ctrl-val" id="valWindStrength">0.28</span></div>
+            <input type="range" id="rngWindStrength" min="0" max="1" step="0.02" value="0.28" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Drop Size</span><span class="ctrl-val" id="valDropSize">1.00</span></div>
+            <input type="range" id="rngDropSize" min="0.5" max="1.8" step="0.05" value="1.0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Rain Visibility</span><span class="ctrl-val" id="valRainVis">0.85</span></div>
+            <input type="range" id="rngRainVis" min="0" max="1.5" step="0.05" value="0.85" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Ripple Intensity</span><span class="ctrl-val" id="valRippleIntensity">0.72</span></div>
+            <input type="range" id="rngRippleIntensity" min="0" max="1.4" step="0.02" value="0.72" />
+          </div>
+          <div class="divider"></div>
+          <button class="mini-btn accent" id="btnManualLightning">Trigger Lightning (L)</button>
+          <div class="toggle-row">
+            <span>Automatic Lightning</span>
+            <label class="switch"><input type="checkbox" id="chkAutoLightning" /><span class="switch-track"></span></label>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Auto Frequency</span><span class="ctrl-val" id="valLightningFreq">0.25</span></div>
+            <input type="range" id="rngLightningFreq" min="0.05" max="1" step="0.05" value="0.25" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Lightning Intensity</span><span class="ctrl-val" id="valLightningIntensity">1.00</span></div>
+            <input type="range" id="rngLightningIntensity" min="0.2" max="1.5" step="0.05" value="1.0" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Camera / 撮影 -->
+      <section class="section" data-section="camera">
+        <button class="section-header" type="button">
+          <span class="section-title"><span class="jp">撮影</span><span>CAMERA</span></span>
+          <span class="section-chevron">▸</span>
+        </button>
+        <div class="section-body">
+          <div class="btn-grid">
+            <button class="mini-btn active" data-cam-mode="cinematic">Cinematic</button>
+            <button class="mini-btn" data-cam-mode="film">Japanese Film</button>
+            <button class="mini-btn" data-cam-mode="cctv">CCTV 15fps</button>
+            <button class="mini-btn" data-cam-mode="neutral">Neutral Diag</button>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Exposure (EV)</span><span class="ctrl-val" id="valExposure">0.00</span></div>
+            <input type="range" id="rngExposure" min="-1.5" max="1.5" step="0.05" value="0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>White Balance</span><span class="ctrl-val" id="valWhiteBalance">0.00</span></div>
+            <input type="range" id="rngWhiteBalance" min="-1" max="1" step="0.02" value="0" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Bloom / Halation</span><span class="ctrl-val" id="valBloom">0.52</span></div>
+            <input type="range" id="rngBloom" min="0" max="1.5" step="0.02" value="0.52" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Sensor / Film Grain</span><span class="ctrl-val" id="valGrain">0.38</span></div>
+            <input type="range" id="rngGrain" min="0" max="1.5" step="0.02" value="0.38" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Vignette</span><span class="ctrl-val" id="valVignette">0.40</span></div>
+            <input type="range" id="rngVignette" min="0" max="1" step="0.02" value="0.40" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Focus Distance (m)</span><span class="ctrl-val" id="valFocusDist">6.0 m</span></div>
+            <input type="range" id="rngFocusDist" min="2.5" max="24" step="0.5" value="6.0" />
+          </div>
+          <div class="divider"></div>
+          <div class="toggle-row">
+            <span>CCTV Simulated Timestamp</span>
+            <label class="switch"><input type="checkbox" id="chkCctvTs" checked /><span class="switch-track"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Subtle Camera Breathing</span>
+            <label class="switch"><input type="checkbox" id="chkBreathing" /><span class="switch-track"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Clamped Pointer Parallax</span>
+            <label class="switch"><input type="checkbox" id="chkParallax" /><span class="switch-track"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Sound / 環境音 -->
+      <section class="section" data-section="sound">
+        <button class="section-header" type="button">
+          <span class="section-title"><span class="jp">環境音</span><span>SOUND</span></span>
+          <span class="section-chevron">▸</span>
+        </button>
+        <div class="section-body">
+          <div class="toggle-row">
+            <span>Environmental Audio</span>
+            <label class="switch"><input type="checkbox" id="chkAudioEnabled" /><span class="switch-track"></span></label>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Master Volume</span><span class="ctrl-val" id="valMasterVol">0.72</span></div>
+            <input type="range" id="rngMasterVol" min="0" max="1" step="0.02" value="0.72" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Rain</span><span class="ctrl-val" id="valRainVol">0.85</span></div>
+            <input type="range" id="rngRainVol" min="0" max="1" step="0.02" value="0.85" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Wind</span><span class="ctrl-val" id="valWindVol">0.55</span></div>
+            <input type="range" id="rngWindVol" min="0" max="1" step="0.02" value="0.55" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Thunder</span><span class="ctrl-val" id="valThunderVol">0.85</span></div>
+            <input type="range" id="rngThunderVol" min="0" max="1" step="0.02" value="0.85" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-head"><span>Urban Ambience &amp; Hum</span><span class="ctrl-val" id="valUrbanVol">0.60</span></div>
+            <input type="range" id="rngUrbanVol" min="0" max="1" step="0.02" value="0.60" />
+          </div>
+          <div class="hint-text">100% procedural Web Audio API soundscape. Vending machine 50Hz hum responds live to L6 power.</div>
+        </div>
+      </section>
+
+      <!-- 5. Quality / 画質 -->
+      <section class="section" data-section="quality">
+        <button class="section-header" type="button">
+          <span class="section-title"><span class="jp">画質</span><span>QUALITY</span></span>
+          <span class="section-chevron">▸</span>
+        </button>
+        <div class="section-body">
+          <div class="btn-grid cols-4">
+            <button class="mini-btn active" data-quality="auto">Auto</button>
+            <button class="mini-btn" data-quality="high">High</button>
+            <button class="mini-btn" data-quality="medium">Med</button>
+            <button class="mini-btn" data-quality="low">Low</button>
+          </div>
+          <div class="stat-grid">
+            <div>RES: <span class="val" id="statRes">1344×756</span></div>
+            <div>FPS: <span class="val" id="statFps">60</span></div>
+            <div>TIER: <span class="val" id="statTier">high</span></div>
+            <div>MODE: <span class="val" id="statMode">cinematic</span></div>
+          </div>
+          <div class="toggle-row">
+            <span>Reduced Motion</span>
+            <label class="switch"><input type="checkbox" id="chkReducedMotion" /><span class="switch-track"></span></label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. Recording / 録画 -->
+      <section class="section" data-section="recording">
+        <button class="section-header" type="button">
+          <span class="section-title"><span class="jp">録画</span><span>RECORDING</span></span>
+          <span class="section-chevron">▸</span>
+        </button>
+        <div class="section-body">
+          <div class="btn-grid">
+            <button class="mini-btn accent" id="btnRecStart">Start Recording</button>
+            <button class="mini-btn danger" id="btnRecStop" disabled>Stop</button>
+          </div>
+          <div class="btn-grid">
+            <button class="mini-btn" id="btnExportVideo" disabled>Export Video</button>
+            <button class="mini-btn" id="btnScreenshot">Screenshot PNG</button>
+          </div>
+          <div class="toggle-row">
+            <span>Burn Title / CCTV Overlay</span>
+            <label class="switch"><input type="checkbox" id="chkRecOverlay" checked /><span class="switch-track"></span></label>
+          </div>
+          <div class="divider"></div>
+          <button class="mini-btn accent" id="btnPlayDemo">Play 50s Cinematic Demo</button>
+          <div class="hint-text" id="recStatus">Ready · WebM 1920×1080 @ 30 FPS (browser-native MediaRecorder).</div>
+        </div>
+      </section>
+
+    </div>
+  </aside>
+
+  <button class="icon-btn" id="restoreUiBtn" title="Show interface (H)">Show UI (H)</button>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

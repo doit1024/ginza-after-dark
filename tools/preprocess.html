@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ginza After Dark — Preprocessing Pipeline</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0c0e13;
+      color: #e8e4dc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", sans-serif;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 12px;
+    }
+    h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.1em; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, select {
+      background: #1a1e28;
+      color: #e8e4dc;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 4px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #262c3a; }
+    button.primary { background: #9c6b30; border-color: #c98f49; color: #fff; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: #b7becb;
+      background: #12151d;
+      padding: 10px 14px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .options label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .manual-align {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+      background: #12151d;
+      padding: 10px 14px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 11px;
+    }
+    .manual-align .item { display: flex; flex-direction: column; gap: 4px; }
+    .manual-align input[type="number"] {
+      width: 58px;
+      background: #0c0e13;
+      color: #e8e4dc;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 3px;
+      padding: 2px 4px;
+      font-size: 11px;
+    }
+    .progress-bar {
+      height: 6px;
+      background: #1a1e28;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b67d3b, #e0a85b);
+      transition: width 0.2s ease;
+    }
+    #status { font-size: 12px; color: #a7b1c2; font-family: ui-monospace, monospace; }
+    .layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 14px;
+      flex: 1;
+    }
+    .preview-box {
+      background: #06070a;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview-box canvas {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      background: #000;
+    }
+    pre {
+      background: #11141c;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #c2cad8;
+      overflow: auto;
+      max-height: 70vh;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GINZA AFTER DARK — IMAGE PREPROCESSING &amp; AUXILIARY MAP PIPELINE</h1>
+    <div class="toolbar">
+      <button id="btnGenMaps">1. Generate L6 &amp; Auxiliary Maps</button>
+      <button id="btnRunPipeline" class="primary">2. Run Full Pipeline &amp; Save</button>
+      <select id="previewSelect">
+        <option value="original">Original</option>
+        <option value="reconAllOff">Reconstructed All-Off</option>
+        <option value="allOff">Target All-Off</option>
+        <option value="L1">Light Layer L1 (Street Lamp)</option>
+        <option value="L2">Light Layer L2 (Izakaya)</option>
+        <option value="L3">Light Layer L3 (Konbini)</option>
+        <option value="L4">Light Layer L4 (Red Neon)</option>
+        <option value="L5">Light Layer L5 (Boutique)</option>
+        <option value="L6">Light Layer L6 (Vending)</option>
+        <option value="L7">Light Layer L7 (Alley Lamp)</option>
+        <option value="sharedNoise">Shared Median Noise (3x)</option>
+        <option value="depth">Depth Map</option>
+        <option value="normal">Normal Map</option>
+        <option value="albedo">Albedo Map</option>
+        <option value="mask-puddles">Mask: Puddles</option>
+        <option value="mask-road">Mask: Road</option>
+        <option value="mask-glass">Mask: Glass</option>
+        <option value="mask-sky">Mask: Sky</option>
+        <option value="mask-traffic">Mask: Traffic Signal</option>
+      </select>
+      <a href="./asset-viewer.html" style="color:#d6a25e;font-size:12px;text-decoration:none;margin-left:6px;">Asset Viewer →</a>
+    </div>
+  </header>
+
+  <div class="options">
+    <label><input type="checkbox" id="optAutoAlign" checked /> 08.1 Auto Pyramid NCC Alignment</label>
+    <label><input type="checkbox" id="optExposureComp" checked /> 08.3 Exposure &amp; WB Compensation</label>
+    <label><input type="checkbox" id="optDenoiseShared" checked /> 08.5 Shared Noise Median Suppression</label>
+    <label><input type="checkbox" id="optAmbientRecovery" checked /> 08.6 Shared Ambient Recovery (3D Inv-Sq)</label>
+    <label><input type="checkbox" id="optAutoSave" checked /> Auto-Save Outputs to Workspace (/api/save)</label>
+  </div>
+
+  <div class="manual-align" id="manualAlignGrid"></div>
+
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div id="status">Ready. Click "2. Run Full Pipeline &amp; Save" to generate auxiliary maps and extract all 7 HDR light layers.</div>
+
+  <div class="layout">
+    <div class="preview-box">
+      <canvas id="previewCanvas" width="1344" height="756"></canvas>
+    </div>
+    <pre id="log"></pre>
+  </div>
+
+  <script type="module" src="./preprocess.js"></script>
+</body>
+</html>

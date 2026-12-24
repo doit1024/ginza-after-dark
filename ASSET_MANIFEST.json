@@ -1,0 +1,84 @@
+{
+  "project": "Ginza After Dark (銀座夜雨)",
+  "version": "1.0.0",
+  "resolution": { "width": 1344, "height": 756, "aspect": "16:9" },
+  "offlineCapable": true,
+  "externalDependencies": [],
+  "masterImage": {
+    "path": "assets/textures/original.png",
+    "source": "Antigravity built-in image generator (immutable master reference)",
+    "dimensions": [1344, 756],
+    "immutable": true
+  },
+  "lightOffImages": [
+    { "id": "L1", "path": "assets/textures/light-off-01.png", "source": "Reference-based AI edit from original.png" },
+    { "id": "L2", "path": "assets/textures/light-off-02.png", "source": "Reference-based AI edit from original.png" },
+    { "id": "L3", "path": "assets/textures/light-off-03.png", "source": "Reference-based AI edit from original.png" },
+    { "id": "L4", "path": "assets/textures/light-off-04.png", "source": "Reference-based AI edit from original.png" },
+    { "id": "L5", "path": "assets/textures/light-off-05.png", "source": "Reference-based AI edit from original.png" },
+    {
+      "id": "L6",
+      "path": "assets/textures/light-off-06.png",
+      "source": "Local linear-RGB residual isolation derived from original.png, AI-generated all-off.png, and AI light-off-{01..05,07}.png after generator quota (HTTP 429) was reached"
+    },
+    { "id": "L7", "path": "assets/textures/light-off-07.png", "source": "Reference-based AI edit from original.png" },
+    { "id": "ALL_OFF", "path": "assets/textures/all-off.png", "source": "Reference-based AI edit from original.png" }
+  ],
+  "auxiliaryMaps": [
+    {
+      "path": "assets/textures/depth.png",
+      "encoding": "Log-normalized grayscale (near=2.4m darker, far=65.0m brighter, sky=255)",
+      "source": "Calibrated perspective ground plane + architectural façade planes + foreground object separation (tools/preprocess.js)"
+    },
+    {
+      "path": "assets/textures/normal.png",
+      "encoding": "Camera-space RGB normals ((N * 0.5 + 0.5) * 255)",
+      "source": "Planar architectural normals blended with photographic luminance micro-relief from all-off.png"
+    },
+    {
+      "path": "assets/textures/albedo.png",
+      "encoding": "sRGB intrinsic surface reflectance estimate",
+      "source": "Derived from all-off.png with cool nocturnal sky cast normalized out"
+    }
+  ],
+  "semanticMasks": [
+    "assets/textures/masks/mask-sky.png",
+    "assets/textures/masks/mask-road.png",
+    "assets/textures/masks/mask-puddles.png",
+    "assets/textures/masks/mask-glass.png",
+    "assets/textures/masks/mask-metal.png",
+    "assets/textures/masks/mask-buildings.png",
+    "assets/textures/masks/mask-sidewalk.png",
+    "assets/textures/masks/mask-emissive.png",
+    "assets/textures/masks/mask-traffic.png"
+  ],
+  "extractedLightLayers": [
+    { "id": "L1", "hdrBinary": "assets/textures/lights/light-01.f16z", "previewPng": "assets/textures/lights/light-01.png" },
+    { "id": "L2", "hdrBinary": "assets/textures/lights/light-02.f16z", "previewPng": "assets/textures/lights/light-02.png" },
+    { "id": "L3", "hdrBinary": "assets/textures/lights/light-03.f16z", "previewPng": "assets/textures/lights/light-03.png" },
+    { "id": "L4", "hdrBinary": "assets/textures/lights/light-04.f16z", "previewPng": "assets/textures/lights/light-04.png" },
+    { "id": "L5", "hdrBinary": "assets/textures/lights/light-05.f16z", "previewPng": "assets/textures/lights/light-05.png" },
+    { "id": "L6", "hdrBinary": "assets/textures/lights/light-06.f16z", "previewPng": "assets/textures/lights/light-06.png" },
+    { "id": "L7", "hdrBinary": "assets/textures/lights/light-07.f16z", "previewPng": "assets/textures/lights/light-07.png" }
+  ],
+  "diagnostics": {
+    "preprocessingStats": "assets/textures/lights/stats.json",
+    "reconstructedAllOff": "assets/textures/lights/reconstructed-all-off.png",
+    "neutralBypassValidation": {
+      "resolution": [1344, 756],
+      "maxChannelError255": 0,
+      "avgChannelError255": 0,
+      "exactMatchPercent": 100
+    }
+  },
+  "screenshots": [
+    "screenshots/ui-desktop-ginza-midnight.png",
+    "screenshots/preset-01-ginza-midnight.png",
+    "screenshots/preset-02-last-izakaya.png",
+    "screenshots/preset-03-tokyo-downpour.png",
+    "screenshots/preset-04-blackout.png",
+    "screenshots/preset-05-midnight-konbini.png",
+    "screenshots/preset-06-cctv.png",
+    "screenshots/feature-dynamic-orb.png"
+  ]
+}

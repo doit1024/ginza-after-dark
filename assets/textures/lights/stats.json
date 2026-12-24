@@ -1,0 +1,109 @@
+{
+  "width": 1344,
+  "height": 756,
+  "lights": [
+    {
+      "id": "L1",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.9905,
+      "gains": [
+        1.0312,
+        1.0305,
+        1.028
+      ],
+      "maxLinear": 1.026,
+      "meanLuminance": 0.00321
+    },
+    {
+      "id": "L2",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.99897,
+      "gains": [
+        1.0315,
+        1.0349,
+        1.032
+      ],
+      "maxLinear": 1.0321,
+      "meanLuminance": 0.00481
+    },
+    {
+      "id": "L3",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.99822,
+      "gains": [
+        1.0554,
+        1.0506,
+        1.039
+      ],
+      "maxLinear": 1.0291,
+      "meanLuminance": 0.01158
+    },
+    {
+      "id": "L4",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.99958,
+      "gains": [
+        1.0394,
+        1.0304,
+        1.0238
+      ],
+      "maxLinear": 1.0236,
+      "meanLuminance": 0.00462
+    },
+    {
+      "id": "L5",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.9985,
+      "gains": [
+        1.0371,
+        1.0405,
+        1.0278
+      ],
+      "maxLinear": 1.046,
+      "meanLuminance": 0.02825
+    },
+    {
+      "id": "L6",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.9995,
+      "gains": [
+        1,
+        1,
+        1
+      ],
+      "maxLinear": 1.0214,
+      "meanLuminance": 0.0039
+    },
+    {
+      "id": "L7",
+      "dx": 0,
+      "dy": 0,
+      "ncc": 0.99383,
+      "gains": [
+        1.0676,
+        1.0814,
+        1.0778
+      ],
+      "maxLinear": 1.0153,
+      "meanLuminance": 0.00453
+    }
+  ],
+  "allOffAlignment": {
+    "dx": 0,
+    "dy": 0,
+    "ncc": 0.42148057977803244,
+    "zeroNcc": 0.42148057977803244
+  },
+  "reconstruction": {
+    "maeBeforeAmbientRecovery": 0.016,
+    "maeAfterAmbientRecovery": 0.00749,
+    "rmseAfterAmbientRecovery": 0.01846,
+    "maxLinearError": 0.97396
+  }
+}

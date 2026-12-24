@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ginza After Dark — Asset Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0c0e13;
+      color: #e8e4dc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", sans-serif;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      padding-bottom: 10px;
+    }
+    h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.1em; }
+    a { color: #d6a25e; text-decoration: none; font-size: 12px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 12px; }
+    select, input[type="range"] { accent-color: #d6a25e; }
+    select {
+      background: #1a1e28;
+      color: #e8e4dc;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 4px;
+      padding: 6px 10px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: #12151d;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .card img, .card canvas { width: 100%; height: auto; display: block; background: #000; }
+    .card .meta {
+      padding: 8px 10px;
+      font-size: 11px;
+      color: #b7becb;
+      display: flex;
+      justify-content: space-between;
+    }
+    #stats {
+      background: #11141c;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #c2cad8;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>GINZA AFTER DARK — ASSET VIEWER &amp; DIAGNOSTICS</h1>
+    <div style="display:flex;gap:16px;">
+      <a href="./preprocess.html">← Preprocessing Tool</a>
+      <a href="../index.html">Open Main App →</a>
+    </div>
+  </header>
+
+  <div class="controls">
+    <label>Category:
+      <select id="category">
+        <option value="all">All Assets</option>
+        <option value="source">Master &amp; Light-Off Sources</option>
+        <option value="lights">Extracted HDR Light Layers (L1–L7)</option>
+        <option value="aux">Depth / Normal / Albedo</option>
+        <option value="masks">Semantic Masks</option>
+      </select>
+    </label>
+    <label>HDR Preview Gain: <input type="range" id="hdrGain" min="0.5" max="4" step="0.1" value="1.5" /> <span id="hdrGainVal">1.5x</span></label>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <pre id="stats">Loading preprocessing stats…</pre>
+
+  <script type="module">
+    import { decodeF16Z, halfArrayToFloat32, linearToSrgb } from '../src/utils/float16.js';
+
+    const grid = document.getElementById('grid');
+    const categorySel = document.getElementById('category');
+    const hdrGainInput = document.getElementById('hdrGain');
+    const hdrGainVal = document.getElementById('hdrGainVal');
+    const statsEl = document.getElementById('stats');
+
+    const assets = [
+      { cat: 'source', title: 'Master Original (P)', path: '../assets/textures/original.png' },
+      { cat: 'source', title: 'All-Off Reference (A)', path: '../assets/textures/all-off.png' },
+      { cat: 'source', title: 'Reconstructed All-Off (P - ΣL)', path: '../assets/textures/lights/reconstructed-all-off.png' },
+      { cat: 'source', title: 'Light-Off 01 (Street Lamp)', path: '../assets/textures/light-off-01.png' },
+      { cat: 'source', title: 'Light-Off 02 (Izakaya)', path: '../assets/textures/light-off-02.png' },
+      { cat: 'source', title: 'Light-Off 03 (Konbini)', path: '../assets/textures/light-off-03.png' },
+      { cat: 'source', title: 'Light-Off 04 (Red Neon)', path: '../assets/textures/light-off-04.png' },
+      { cat: 'source', title: 'Light-Off 05 (Boutique)', path: '../assets/textures/light-off-05.png' },
+      { cat: 'source', title: 'Light-Off 06 (Vending - Residual)', path: '../assets/textures/light-off-06.png' },
+      { cat: 'source', title: 'Light-Off 07 (Alley Lamp)', path: '../assets/textures/light-off-07.png' },
+      { cat: 'lights', title: 'HDR L1 — Street Lamp', f16z: '../assets/textures/lights/light-01.f16z' },
+      { cat: 'lights', title: 'HDR L2 — Izakaya & Lantern', f16z: '../assets/textures/lights/light-02.f16z' },
+      { cat: 'lights', title: 'HDR L3 — Convenience Store', f16z: '../assets/textures/lights/light-03.f16z' },
+      { cat: 'lights', title: 'HDR L4 — Vertical Neon 珈琲', f16z: '../assets/textures/lights/light-04.f16z' },
+      { cat: 'lights', title: 'HDR L5 — Luxury Boutique', f16z: '../assets/textures/lights/light-05.f16z' },
+      { cat: 'lights', title: 'HDR L6 — Vending Machine', f16z: '../assets/textures/lights/light-06.f16z' },
+      { cat: 'lights', title: 'HDR L7 — Distant Alley Lamp', f16z: '../assets/textures/lights/light-07.f16z' },
+      { cat: 'aux', title: 'Calibrated Metric Depth', path: '../assets/textures/depth.png' },
+      { cat: 'aux', title: 'Camera-Space Normals', path: '../assets/textures/normal.png' },
+      { cat: 'aux', title: 'Intrinsic Albedo', path: '../assets/textures/albedo.png' },
+      { cat: 'masks', title: 'Mask: Sky', path: '../assets/textures/masks/mask-sky.png' },
+      { cat: 'masks', title: 'Mask: Road', path: '../assets/textures/masks/mask-road.png' },
+      { cat: 'masks', title: 'Mask: Puddles', path: '../assets/textures/masks/mask-puddles.png' },
+      { cat: 'masks', title: 'Mask: Glass', path: '../assets/textures/masks/mask-glass.png' },
+      { cat: 'masks', title: 'Mask: Metal', path: '../assets/textures/masks/mask-metal.png' },
+      { cat: 'masks', title: 'Mask: Buildings', path: '../assets/textures/masks/mask-buildings.png' },
+      { cat: 'masks', title: 'Mask: Sidewalk', path: '../assets/textures/masks/mask-sidewalk.png' },
+      { cat: 'masks', title: 'Mask: Emissive', path: '../assets/textures/masks/mask-emissive.png' },
+      { cat: 'masks', title: 'Mask: Traffic Signal', path: '../assets/textures/masks/mask-traffic.png' },
+    ];
+
+    const hdrCache = new Map();
+
+    async function renderHDRCanvas(canvas, f16zUrl, gain) {
+      let entry = hdrCache.get(f16zUrl);
+      if (!entry) {
+        const res = await fetch(f16zUrl);
+        const decoded = await decodeF16Z(await res.arrayBuffer());
+        entry = { width: decoded.width, height: decoded.height, floatData: halfArrayToFloat32(decoded.halfData) };
+        hdrCache.set(f16zUrl, entry);
+      }
+      canvas.width = entry.width;
+      canvas.height = entry.height;
+      const g = canvas.getContext('2d');
+      const out = new Uint8ClampedArray(entry.width * entry.height * 4);
+      const fd = entry.floatData;
+      for (let i = 0; i < out.length; i += 4) {
+        out[i]     = Math.max(0, Math.min(255, Math.round(linearToSrgb(Math.max(0, fd[i] * gain)) * 255)));
+        out[i + 1] = Math.max(0, Math.min(255, Math.round(linearToSrgb(Math.max(0, fd[i + 1] * gain)) * 255)));
+        out[i + 2] = Math.max(0, Math.min(255, Math.round(linearToSrgb(Math.max(0, fd[i + 2] * gain)) * 255)));
+        out[i + 3] = 255;
+      }
+      g.putImageData(new ImageData(out, entry.width, entry.height), 0, 0);
+    }
+
+    async function render() {
+      const cat = categorySel.value;
+      const gain = parseFloat(hdrGainInput.value);
+      hdrGainVal.textContent = gain.toFixed(1) + 'x';
+      grid.innerHTML = '';
+
+      for (const item of assets) {
+        if (cat !== 'all' && item.cat !== cat) continue;
+        const card = document.createElement('div');
+        card.className = 'card';
+        if (item.f16z) {
+          const c = document.createElement('canvas');
+          card.appendChild(c);
+          renderHDRCanvas(c, item.f16z, gain).catch(() => {});
+        } else {
+          const img = document.createElement('img');
+          img.src = item.path + '?t=' + Date.now();
+          card.appendChild(img);
+        }
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.innerHTML = `<span>${item.title}</span><span>${(item.f16z || item.path).split('/').pop()}</span>`;
+        card.appendChild(meta);
+        grid.appendChild(card);
+      }
+    }
+
+    categorySel.addEventListener('change', render);
+    hdrGainInput.addEventListener('input', render);
+
+    fetch('../assets/textures/lights/stats.json')
+      .then((r) => r.ok ? r.text() : 'No stats.json yet — run preprocess.html first.')
+      .then((t) => { statsEl.textContent = t; });
+
+    render();
+  </script>
+</body>
+</html>

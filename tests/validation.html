@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ginza After Dark — Automated Validation Suite</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0d12;
+      color: #ebe6dc;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    h1 { font-size: 16px; font-weight: 500; letter-spacing: 0.1em; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-family: ui-monospace, monospace; }
+    .pass { background: rgba(66, 168, 108, 0.25); color: #84e6aa; border: 1px solid rgba(132, 230, 170, 0.4); }
+    .fail { background: rgba(201, 88, 78, 0.25); color: #f59c94; border: 1px solid rgba(245, 156, 148, 0.4); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; background: #12151d; }
+    th, td { border: 1px solid rgba(255,255,255,0.08); padding: 8px 10px; text-align: left; }
+    th { background: #191d28; color: #d49a56; font-weight: 500; }
+    pre {
+      background: #10131a;
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #c2cad8;
+      white-space: pre-wrap;
+    }
+    canvas { width: 480px; height: 270px; border: 1px solid rgba(255,255,255,0.12); background: #000; }
+  </style>
+</head>
+<body>
+  <h1>GINZA AFTER DARK — PIXEL &amp; RENDERER VALIDATION SUITE</h1>
+  <div id="summary">Running validation checks…</div>
+  <canvas id="testCanvas" width="1344" height="756"></canvas>
+  <table>
+    <thead>
+      <tr><th>Check</th><th>Status</th><th>Measured Metrics</th></tr>
+    </thead>
+    <tbody id="resultsBody"></tbody>
+  </table>
+  <pre id="rawJson"></pre>
+
+  <script type="module">
+    import { loadSceneAssetBundle } from '../src/textures.js';
+    import { LightingSystem } from '../src/lighting.js';
+    import { WeatherSystem } from '../src/weather.js';
+    import { CameraSystem } from '../src/camera.js';
+    import { GinzaRenderer } from '../src/renderer.js';
+    import { SCENE_PRESETS, PresetManager } from '../src/presets.js';
+
+    const body = document.getElementById('resultsBody');
+    const summary = document.getElementById('summary');
+    const rawJson = document.getElementById('rawJson');
+    const canvas = document.getElementById('testCanvas');
+
+    function addRow(name, ok, metrics) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${name}</td>
+        <td><span class="badge ${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</span></td>
+        <td style="font-family:ui-monospace,monospace;font-size:11px;">${metrics}</td>
+      `;
+      body.appendChild(tr);
+    }
+
+    function readFrameStats(gl, w, h) {
+      const px = new Uint8Array(w * h * 4);
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      let sum = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        sum += (px[i] + px[i + 1] + px[i + 2]) / (3 * 255);
+      }
+      return { px, meanLuma: sum / (w * h) };
+    }
+
+    async function run() {
+      const report = { checks: [] };
+      const scene = await (await fetch('../assets/scene.json')).json();
+      const bundle = await loadSceneAssetBundle(scene);
+      const lighting = new LightingSystem(scene);
+      const weather = new WeatherSystem(scene);
+      const camera = new CameraSystem(scene);
+      const renderer = new GinzaRenderer(canvas, scene, bundle);
+      const caps = await renderer.init();
+      report.capabilities = caps;
+
+      // 1. Neutral Diagnostic Bypass vs original.png at native 1344x756
+      const neutral = renderer.validateNeutralAccuracy(lighting, weather, camera);
+      const okNeutral = neutral.avgChannelError255 <= 1.0 && neutral.maxChannelError255 <= 2;
+      addRow(
+        'Neutral Diagnostic Bypass (1344×756)',
+        okNeutral,
+        `maxErr=${neutral.maxChannelError255}/255, avgErr=${neutral.avgChannelError255}/255, exactMatch=${neutral.exactMatchPercent}%`
+      );
+      report.checks.push({ name: 'neutralBypass', pass: okNeutral, ...neutral });
+
+      // 2. Neutral Light Composition (all k=1, dynamic weather/post disabled -> matches original)
+      weather.rainIntensity = 0;
+      weather.fogDensity = 0;
+      weather.rippleIntensity = 0;
+      lighting.trafficSignal.enabled = false;
+      lighting.naturalFlicker = false;
+      lighting.setAllLights(true, false);
+      lighting.update(0, 0);
+      camera.mode = 'cinematic';
+      camera.bloom = 0;
+      camera.grain = 0;
+      camera.vignette = 0;
+      camera.dofAmount = 0;
+      camera.exposure = 0;
+      camera.whiteBalance = 0;
+      camera.update(0, 0);
+      canvas.width = bundle.width;
+      canvas.height = bundle.height;
+      renderer._rebuildFBOs(bundle.width, bundle.height);
+      renderer.render(lighting, weather, camera, 0);
+      const allOnFrame = readFrameStats(renderer.gl, bundle.width, bundle.height);
+
+      // 3. All 7 lights independently reduce scene energy when switched off
+      const perLightDeltas = [];
+      let allLightsAffect = true;
+      for (let i = 0; i < 7; i++) {
+        lighting.setAllLights(true, false);
+        lighting.setLightEnabled(i, false, false);
+        lighting.lights[i].currentLevel = 0;
+        lighting.update(0, 0);
+        renderer.render(lighting, weather, camera, 0);
+        const f = readFrameStats(renderer.gl, bundle.width, bundle.height);
+        const delta = +(allOnFrame.meanLuma - f.meanLuma).toFixed(5);
+        perLightDeltas.push({ id: `L${i + 1}`, deltaMeanLuma: delta });
+        if (delta <= 0.0005) allLightsAffect = false;
+      }
+      addRow(
+        'Independent Light Isolation (L1–L7)',
+        allLightsAffect,
+        perLightDeltas.map((d) => `${d.id}:-${d.deltaMeanLuma}`).join(', ')
+      );
+      report.checks.push({ name: 'lightIsolation', pass: allLightsAffect, perLightDeltas });
+
+      // 4. All-Off Blackout drops luminance substantially while keeping dark ambient
+      lighting.setAllLights(false, false);
+      lighting.lights.forEach((l) => (l.currentLevel = 0));
+      lighting.update(0, 0);
+      renderer.render(lighting, weather, camera, 0);
+      const blackoutFrame = readFrameStats(renderer.gl, bundle.width, bundle.height);
+      const okBlackout = blackoutFrame.meanLuma < allOnFrame.meanLuma * 0.68 && blackoutFrame.meanLuma > 0.04;
+      addRow(
+        'All-Off Blackout Reconstruction',
+        okBlackout,
+        `allOnMean=${allOnFrame.meanLuma.toFixed(4)} -> blackoutMean=${blackoutFrame.meanLuma.toFixed(4)}`
+      );
+      report.checks.push({ name: 'blackout', pass: okBlackout, allOnMean: allOnFrame.meanLuma, blackoutMean: blackoutFrame.meanLuma });
+
+      // 5. Smooth HDR Brightening (k=2.0 increases brightness smoothly without wrapping/NaN)
+      lighting.setAllLights(true, false);
+      lighting.lights.forEach((l) => { l.brightness = 2.0; l.currentLevel = 2.0; l.targetLevel = 2.0; });
+      lighting.update(0, 0);
+      renderer.render(lighting, weather, camera, 0);
+      const brightFrame = readFrameStats(renderer.gl, bundle.width, bundle.height);
+      const okBright = brightFrame.meanLuma > allOnFrame.meanLuma * 1.05;
+      addRow(
+        'HDR Brightening Continuity (k=2.0)',
+        okBright,
+        `k=1 mean=${allOnFrame.meanLuma.toFixed(4)} -> k=2 mean=${brightFrame.meanLuma.toFixed(4)}`
+      );
+      report.checks.push({ name: 'hdrBrightening', pass: okBright, k1Mean: allOnFrame.meanLuma, k2Mean: brightFrame.meanLuma });
+
+      // 6. CCTV 640x360 @ 15 FPS true cadence check
+      camera.mode = 'cctv';
+      camera._cctvAccum = 0;
+      camera.cctvFrameCount = 0;
+      // Simulate 1.0 second at 60Hz ticks (60 calls of dt=1/60) -> should trigger ~15 updates
+      for (let s = 0; s < 60; s++) {
+        camera.update(1 / 60, s / 60);
+      }
+      const okCctv = camera.cctvFrameCount >= 14 && camera.cctvFrameCount <= 16 && renderer.fbos.cctv.width === 640 && renderer.fbos.cctv.height === 360;
+      addRow(
+        'CCTV 640×360 @ 15 FPS Cadence',
+        okCctv,
+        `updatesIn1s=${camera.cctvFrameCount} (expected ~15), fbo=${renderer.fbos.cctv.width}×${renderer.fbos.cctv.height}`
+      );
+      report.checks.push({ name: 'cctvCadence', pass: okCctv, updatesIn1s: camera.cctvFrameCount, width: renderer.fbos.cctv.width, height: renderer.fbos.cctv.height });
+
+      // Optional: capture all 6 preset PNGs + dynamic orb demo into screenshots/ when ?capture=1
+      if (new URLSearchParams(location.search).get('capture') === '1') {
+        const pm = new PresetManager(lighting, weather, camera);
+        const comp = document.createElement('canvas');
+        comp.width = bundle.width;
+        comp.height = bundle.height;
+        const cctx = comp.getContext('2d');
+        const captured = [];
+
+        for (let idx = 0; idx < SCENE_PRESETS.length; idx++) {
+          const p = SCENE_PRESETS[idx];
+          pm.apply(p.id, 0.0);
+          lighting.lights.forEach((l, li) => {
+            l.currentLevel = p.lightsEnabled[li] ? p.lightsBrightness[li] : 0;
+            l.targetLevel = l.currentLevel;
+            l.starting = false;
+          });
+          lighting.update(0, 4.2 + idx * 1.3);
+          if (p.id === 'tokyo-downpour') {
+            weather.triggerLightning(771122);
+            weather.update(0.05);
+          } else {
+            weather.flashLevel = 0;
+          }
+          camera.update(0.1, 4.2 + idx * 1.3);
+          renderer.render(lighting, weather, camera, 4.2 + idx * 1.3);
+
+          cctx.drawImage(canvas, 0, 0, comp.width, comp.height);
+          if (p.id === 'cctv') {
+            const ts = camera.getSimulatedCCTVTimestamp(14);
+            cctx.font = '18px ui-monospace, monospace';
+            cctx.fillStyle = 'rgba(0,0,0,0.52)';
+            cctx.fillRect(24, 22, cctx.measureText(ts).width + 20, 32);
+            cctx.fillStyle = 'rgba(232,238,242,0.9)';
+            cctx.fillText(ts, 34, 44);
+          }
+          const blob = await new Promise((r) => comp.toBlob(r, 'image/png'));
+          const fname = `screenshots/preset-0${idx + 1}-${p.id}.png`;
+          const resp = await fetch(`/api/save?path=${encodeURIComponent(fname)}`, { method: 'POST', body: blob });
+          captured.push({ fname, ok: resp.ok });
+        }
+
+        // Also capture dynamic orb interaction over Blackout state
+        pm.apply('blackout', 0.0);
+        lighting.lights.forEach((l) => { l.currentLevel = 0; l.targetLevel = 0; l.starting = false; });
+        lighting.orb.enabled = true;
+        lighting.orb.visible = true;
+        lighting.orb.intensity = 1.6;
+        lighting.orb.color = [1.0, 0.80, 0.52];
+        lighting.setOrbFromUV(0.56, 0.64, bundle.depthFloat01, bundle.width, bundle.height);
+        lighting.orb.worldPos.set(lighting.orb.targetWorldPos);
+        lighting.update(0, 8.0);
+        weather.flashLevel = 0;
+        camera.update(0.1, 8.0);
+        renderer.render(lighting, weather, camera, 8.0);
+        cctx.drawImage(canvas, 0, 0, comp.width, comp.height);
+        const orbBlob = await new Promise((r) => comp.toBlob(r, 'image/png'));
+        const orbResp = await fetch('/api/save?path=screenshots%2Ffeature-dynamic-orb.png', { method: 'POST', body: orbBlob });
+        captured.push({ fname: 'screenshots/feature-dynamic-orb.png', ok: orbResp.ok });
+
+        report.capturedScreenshots = captured;
+        addRow('Preset & Orb Screenshot Capture', captured.every((c) => c.ok), `${captured.length} PNGs saved to screenshots/`);
+      }
+
+      const allPass = report.checks.every((c) => c.pass);
+      summary.innerHTML = allPass
+        ? '<span class="badge pass">ALL VALIDATION CHECKS PASSED</span>'
+        : '<span class="badge fail">SOME CHECKS FAILED</span>';
+      rawJson.textContent = JSON.stringify(report, null, 2);
+      window.__VALIDATION_REPORT__ = report;
+    }
+
+    run().catch((err) => {
+      summary.textContent = 'Validation error: ' + err.message;
+      rawJson.textContent = err.stack || String(err);
+    });
+  </script>
+</body>
+</html>

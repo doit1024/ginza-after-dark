@@ -1,0 +1,299 @@
+{
+  "version": "1.0.0",
+  "id": "ginza-after-dark",
+  "title": {
+    "ja": "銀座夜雨",
+    "en": "GINZA AFTER DARK",
+    "zh": "银座夜雨",
+    "subtitle": "Tokyo, Japan — 23:45"
+  },
+  "resolution": {
+    "width": 1344,
+    "height": 756
+  },
+  "camera": {
+    "heightMeters": 1.6,
+    "focalLengthMm": 35.0,
+    "sensorWidthMm": 36.0,
+    "sensorHeightMm": 20.25,
+    "fovYDegrees": 32.27,
+    "focusDistanceMeters": 6.0,
+    "horizonV": 0.595,
+    "nearMeters": 2.4,
+    "farMeters": 65.0,
+    "depthEncoding": "log_normalized_near_dark_far_bright"
+  },
+  "assets": {
+    "original": "assets/textures/original.png",
+    "allOff": "assets/textures/all-off.png",
+    "depth": "assets/textures/depth.png",
+    "normal": "assets/textures/normal.png",
+    "albedo": "assets/textures/albedo.png",
+    "masks": {
+      "sky": "assets/textures/masks/mask-sky.png",
+      "road": "assets/textures/masks/mask-road.png",
+      "puddles": "assets/textures/masks/mask-puddles.png",
+      "glass": "assets/textures/masks/mask-glass.png",
+      "metal": "assets/textures/masks/mask-metal.png",
+      "buildings": "assets/textures/masks/mask-buildings.png",
+      "sidewalk": "assets/textures/masks/mask-sidewalk.png",
+      "emissive": "assets/textures/masks/mask-emissive.png",
+      "traffic": "assets/textures/masks/mask-traffic.png"
+    }
+  },
+  "atmosphere": {
+    "skyFogColor": [0.055, 0.082, 0.135],
+    "defaultFogDensity": 0.014,
+    "ambientSkyColor": [0.045, 0.072, 0.125]
+  },
+  "trafficSignal": {
+    "enabled": true,
+    "label": "Pedestrian Signal / 歩行者信号",
+    "maskPath": "assets/textures/masks/mask-traffic.png",
+    "clickRegions": [[0.340, 0.402, 0.372, 0.484]],
+    "upperLensUV": [0.3565, 0.4305],
+    "lowerLensUV": [0.3565, 0.4590],
+    "lensRadiusUV": [0.0065, 0.0115],
+    "reflectionCenterUV": [0.356, 0.84],
+    "reflectionRadiusUV": [0.045, 0.09],
+    "cycleSeconds": {
+      "green": 11.0,
+      "yellow": 2.6,
+      "red": 12.0
+    }
+  },
+  "lights": [
+    {
+      "id": "L1",
+      "index": 0,
+      "nameJa": "街灯",
+      "nameEn": "Street Lamp",
+      "nameZh": "日式街灯",
+      "imagePosition": [0.176, 0.132],
+      "clickRegions": [
+        [0.145, 0.085, 0.252, 0.175],
+        [0.224, 0.130, 0.250, 0.440]
+      ],
+      "worldPosition": [-2.95, 4.45, -7.8],
+      "color": [1.0, 0.92, 0.80],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 10.5,
+      "startupAnimation": "street_lamp",
+      "startupOrder": 0,
+      "startupDelay": 0.0,
+      "lightOffTexture": "assets/textures/light-off-01.png",
+      "lightLayerTexture": "assets/textures/lights/light-01.png",
+      "lightLayerF16Z": "assets/textures/lights/light-01.f16z",
+      "reflectionRegion": [0.02, 0.62, 0.44, 0.99],
+      "influenceMask": {
+        "center": [0.19, 0.46],
+        "radii": [0.28, 0.56],
+        "softness": 0.35,
+        "box": [0.0, 0.0, 0.46, 1.0]
+      },
+      "exposureRefRegions": [
+        [0.58, 0.05, 0.96, 0.52],
+        [0.44, 0.04, 0.58, 0.20]
+      ]
+    },
+    {
+      "id": "L2",
+      "index": 1,
+      "nameJa": "居酒屋",
+      "nameEn": "Izakaya & Lantern",
+      "nameZh": "居酒屋暖灯",
+      "imagePosition": [0.072, 0.565],
+      "clickRegions": [
+        [0.000, 0.470, 0.178, 0.680]
+      ],
+      "worldPosition": [-5.85, 1.85, -12.6],
+      "color": [1.0, 0.62, 0.26],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 7.5,
+      "startupAnimation": "izakaya",
+      "startupOrder": 1,
+      "startupDelay": 0.95,
+      "lightOffTexture": "assets/textures/light-off-02.png",
+      "lightLayerTexture": "assets/textures/lights/light-02.png",
+      "lightLayerF16Z": "assets/textures/lights/light-02.f16z",
+      "reflectionRegion": [0.0, 0.64, 0.26, 0.94],
+      "influenceMask": {
+        "center": [0.08, 0.62],
+        "radii": [0.20, 0.32],
+        "softness": 0.35,
+        "box": [0.0, 0.42, 0.30, 0.96]
+      },
+      "exposureRefRegions": [
+        [0.56, 0.05, 0.96, 0.52],
+        [0.34, 0.04, 0.56, 0.22]
+      ]
+    },
+    {
+      "id": "L3",
+      "index": 2,
+      "nameJa": "コンビニ",
+      "nameEn": "Convenience Store",
+      "nameZh": "便利店照明",
+      "imagePosition": [0.258, 0.568],
+      "clickRegions": [
+        [0.190, 0.485, 0.326, 0.665]
+      ],
+      "worldPosition": [-3.75, 1.85, -14.8],
+      "color": [0.86, 0.95, 1.0],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 8.5,
+      "startupAnimation": "convenience_store",
+      "startupOrder": 2,
+      "startupDelay": 1.9,
+      "lightOffTexture": "assets/textures/light-off-03.png",
+      "lightLayerTexture": "assets/textures/lights/light-03.png",
+      "lightLayerF16Z": "assets/textures/lights/light-03.f16z",
+      "reflectionRegion": [0.14, 0.64, 0.42, 0.94],
+      "influenceMask": {
+        "center": [0.26, 0.62],
+        "radii": [0.18, 0.28],
+        "softness": 0.32,
+        "box": [0.12, 0.42, 0.46, 0.95]
+      },
+      "exposureRefRegions": [
+        [0.62, 0.05, 0.96, 0.50],
+        [0.02, 0.04, 0.14, 0.38]
+      ]
+    },
+    {
+      "id": "L4",
+      "index": 3,
+      "nameJa": "珈琲ネオン",
+      "nameEn": "Vertical Neon Sign",
+      "nameZh": "珈琲竖排霓虹",
+      "imagePosition": [0.386, 0.288],
+      "clickRegions": [
+        [0.356, 0.195, 0.418, 0.382]
+      ],
+      "worldPosition": [-1.25, 4.10, -10.8],
+      "color": [1.0, 0.22, 0.16],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 8.0,
+      "startupAnimation": "neon_sign",
+      "startupOrder": 3,
+      "startupDelay": 2.85,
+      "lightOffTexture": "assets/textures/light-off-04.png",
+      "lightLayerTexture": "assets/textures/lights/light-04.png",
+      "lightLayerF16Z": "assets/textures/lights/light-04.f16z",
+      "reflectionRegion": [0.30, 0.72, 0.52, 0.99],
+      "influenceMask": {
+        "center": [0.40, 0.42],
+        "radii": [0.19, 0.56],
+        "softness": 0.35,
+        "box": [0.26, 0.10, 0.58, 1.0]
+      },
+      "exposureRefRegions": [
+        [0.72, 0.05, 0.96, 0.48],
+        [0.02, 0.04, 0.20, 0.40]
+      ]
+    },
+    {
+      "id": "L5",
+      "index": 4,
+      "nameJa": "ブティック",
+      "nameEn": "Luxury Boutique",
+      "nameZh": "精品店橱窗",
+      "imagePosition": [0.555, 0.592],
+      "clickRegions": [
+        [0.422, 0.460, 0.578, 0.735],
+        [0.606, 0.462, 0.694, 0.735]
+      ],
+      "worldPosition": [0.45, 1.85, -10.4],
+      "color": [1.0, 0.89, 0.75],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 10.5,
+      "startupAnimation": "boutique",
+      "startupOrder": 4,
+      "startupDelay": 3.8,
+      "lightOffTexture": "assets/textures/light-off-05.png",
+      "lightLayerTexture": "assets/textures/lights/light-05.png",
+      "lightLayerF16Z": "assets/textures/lights/light-05.f16z",
+      "reflectionRegion": [0.28, 0.68, 0.76, 0.99],
+      "influenceMask": {
+        "center": [0.53, 0.68],
+        "radii": [0.28, 0.34],
+        "softness": 0.32,
+        "box": [0.22, 0.38, 0.80, 1.0]
+      },
+      "exposureRefRegions": [
+        [0.02, 0.03, 0.24, 0.36],
+        [0.76, 0.03, 0.96, 0.34]
+      ]
+    },
+    {
+      "id": "L6",
+      "index": 5,
+      "nameJa": "自動販売機",
+      "nameEn": "Vending Machine",
+      "nameZh": "自动贩卖机",
+      "imagePosition": [0.728, 0.626],
+      "clickRegions": [
+        [0.702, 0.535, 0.748, 0.724]
+      ],
+      "worldPosition": [3.15, 1.45, -12.6],
+      "color": [0.65, 0.86, 1.0],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 6.5,
+      "startupAnimation": "vending_machine",
+      "startupOrder": 5,
+      "startupDelay": 4.75,
+      "lightOffTexture": "assets/textures/light-off-06.png",
+      "lightLayerTexture": "assets/textures/lights/light-06.png",
+      "lightLayerF16Z": "assets/textures/lights/light-06.f16z",
+      "reflectionRegion": [0.64, 0.68, 0.86, 0.94],
+      "influenceMask": {
+        "center": [0.74, 0.68],
+        "radii": [0.14, 0.24],
+        "softness": 0.35,
+        "box": [0.64, 0.46, 0.88, 0.95]
+      },
+      "exposureRefRegions": [
+        [0.03, 0.04, 0.36, 0.42],
+        [0.42, 0.04, 0.62, 0.24]
+      ]
+    },
+    {
+      "id": "L7",
+      "index": 6,
+      "nameJa": "路地裏街灯",
+      "nameEn": "Distant Alley Lamp",
+      "nameZh": "小巷远端路灯",
+      "imagePosition": [0.886, 0.425],
+      "clickRegions": [
+        [0.848, 0.375, 0.962, 0.565]
+      ],
+      "worldPosition": [7.80, 4.30, -24.5],
+      "color": [1.0, 0.76, 0.38],
+      "defaultBrightness": 1.0,
+      "maxBrightness": 2.0,
+      "radius": 14.0,
+      "startupAnimation": "distant_alley",
+      "startupOrder": 6,
+      "startupDelay": 5.7,
+      "lightOffTexture": "assets/textures/light-off-07.png",
+      "lightLayerTexture": "assets/textures/lights/light-07.png",
+      "lightLayerF16Z": "assets/textures/lights/light-07.f16z",
+      "reflectionRegion": [0.72, 0.58, 0.99, 0.96],
+      "influenceMask": {
+        "center": [0.89, 0.58],
+        "radii": [0.20, 0.42],
+        "softness": 0.35,
+        "box": [0.68, 0.18, 1.0, 0.98]
+      },
+      "exposureRefRegions": [
+        [0.03, 0.04, 0.42, 0.45]
+      ]
+    }
+  ]
+}
